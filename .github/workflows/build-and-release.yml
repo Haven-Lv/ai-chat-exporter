@@ -32,8 +32,10 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-      - name: Build userscript
-        run: npm run build
+      - name: Build userscript & extract release notes
+        run: |
+          npm run build
+          node scripts/extract-changelog.mjs
 
       - name: Upload userscript artifact
         uses: actions/upload-artifact@v4
@@ -50,8 +52,9 @@ jobs:
           TAG="v${VERSION}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/ai-chat-exporter.user.js --clobber
+            gh release edit "$TAG" --notes-file dist/release-notes.md
           else
             gh release create "$TAG" dist/ai-chat-exporter.user.js \
               --title "AI Chat Exporter ${TAG}" \
-              --notes "多平台轻量 AI 对话导出油猴脚本（支持 WorkBuddy / Gemini / DeepSeek / ChatGPT / 豆包）。点击资产中的 \`ai-chat-exporter.user.js\` 即可通过 Tampermonkey 一键安装。"
+              --notes-file dist/release-notes.md
           fi
