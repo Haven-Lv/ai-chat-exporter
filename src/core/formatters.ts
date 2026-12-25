@@ -205,6 +205,8 @@ export function exportAsPdf(
   options: ExportOptions,
 ): void {
   const html = buildPrintableHtml(turns, meta, options);
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const blobUrl = URL.createObjectURL(blob);
   const iframe = document.createElement('iframe');
   iframe.style.position = 'fixed';
   iframe.style.right = '0';
@@ -213,26 +215,51 @@ export function exportAsPdf(
   iframe.style.height = '0';
   iframe.style.border = '0';
   iframe.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(iframe);
 
-  try {
-    const win = iframe.contentWindow;
-    const idoc = win?.document;
-    if (!win || !idoc) throw new Error('iframe unavailable');
-    idoc.open();
-    idoc.write(html);
-    idoc.close();
-    setTimeout(() => {
-      try {
-        win.focus();
-        win.print();
-      } finally {
-        setTimeout(() => iframe.remove(), 1500);
-      }
-    }, 250);
-  } catch {
+  let finished = false;
+  const cleanup = () => {
+    if (finished) return;
+    finished = true;
     iframe.remove();
-    // Graceful fallback if strict CSP blocks iframe document.write
-    triggerDownload(`${sanitizeFilename(meta.title)}.print.html`, html, 'text/html;charset=utf-8');
-  }
+    URL.revokeObjectURL(blobUrl);
+  };
+
+  iframe.addEventListener(
+    'load',
+    () => {
+      setTimeout(() => {
+        try {
+          const win = iframe.contentWindow;
+          if (!win) throw new Error('iframe unavailable');
+          win.focus();
+          win.print();
+          setTimeout(cleanup, 1500);
+        } catch {
+          cleanup();
+          triggerDownload(
+            `${sanitizeFilename(meta.title)}.print.html`,
+            html,
+            'text/html;charset=utf-8',
+          );
+        }
+      }, 200);
+    },
+    { once: true },
+  );
+
+  iframe.addEventListener(
+    'error',
+    () => {
+      cleanup();
+      triggerDownload(
+        `${sanitizeFilename(meta.title)}.print.html`,
+        html,
+        'text/html;charset=utf-8',
+      );
+    },
+    { once: true },
+  );
+
+  iframe.src = blobUrl;
+  (document.documentElement || document.body).appendChild(iframe);
 }

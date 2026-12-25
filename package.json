@@ -1,6 +1,6 @@
 {
   "name": "ai-chat-exporter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Lightweight multi-site AI chat exporter userscript (WorkBuddy, Gemini, DeepSeek, ChatGPT, Doubao) supporting Markdown, JSON, and PDF.",
   "type": "module",

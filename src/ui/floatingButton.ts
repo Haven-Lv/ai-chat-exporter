@@ -78,11 +78,33 @@ export function mountFloatingButton(
   };
   syncTheme();
 
-  const iconSvg = `<svg class="ace-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+  const dot = document.createElement('span');
+  dot.className = 'ace-dot';
+
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const iconSvg = document.createElementNS(svgNS, 'svg');
+  iconSvg.setAttribute('class', 'ace-icon');
+  iconSvg.setAttribute('viewBox', '0 0 24 24');
+  iconSvg.setAttribute('fill', 'none');
+  iconSvg.setAttribute('stroke', 'currentColor');
+  iconSvg.setAttribute('stroke-width', '2');
+  iconSvg.setAttribute('stroke-linecap', 'round');
+  iconSvg.setAttribute('stroke-linejoin', 'round');
+
+  const path = document.createElementNS(svgNS, 'path');
+  path.setAttribute('d', 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4');
+  const polyline = document.createElementNS(svgNS, 'polyline');
+  polyline.setAttribute('points', '7 10 12 15 17 10');
+  const line = document.createElementNS(svgNS, 'line');
+  line.setAttribute('x1', '12');
+  line.setAttribute('y1', '15');
+  line.setAttribute('x2', '12');
+  line.setAttribute('y2', '3');
+  iconSvg.append(path, polyline, line);
+
   const labelSpan = document.createElement('span');
   labelSpan.textContent = '导出';
-  btn.innerHTML = `<span class="ace-dot"></span>${iconSvg}`;
-  btn.appendChild(labelSpan);
+  btn.append(dot, iconSvg, labelSpan);
 
   // Vertical drag support without interfering with normal clicks
   let startY = 0;
@@ -123,7 +145,7 @@ export function mountFloatingButton(
   });
 
   shadow.append(style, btn);
-  document.body.appendChild(host);
+  (document.documentElement || document.body).appendChild(host);
 
   return {
     setBusy(text) {

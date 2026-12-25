@@ -264,18 +264,21 @@ export function openExportModal(initial: ModalInput): void {
 
   const render = () => {
     const selectedTurns = currentTurns.filter((t) => selectedIds.has(t.id));
-    dialog.innerHTML = '';
+    dialog.replaceChildren();
 
     // Header
     const header = document.createElement('div');
     header.className = 'header';
-    header.innerHTML = `
-      <div class="title-wrap">
-        <div class="title">导出对话 · ${initial.site.label}</div>
-        <div class="subtitle"></div>
-      </div>
-    `;
-    header.querySelector('.subtitle')!.textContent = `${currentTitle}（共 ${currentTurns.length} 轮）`;
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'title-wrap';
+    const titleEl = document.createElement('div');
+    titleEl.className = 'title';
+    titleEl.textContent = `导出对话 · ${initial.site.label}`;
+    const subtitleEl = document.createElement('div');
+    subtitleEl.className = 'subtitle';
+    subtitleEl.textContent = `${currentTitle}（共 ${currentTurns.length} 轮）`;
+    titleWrap.append(titleEl, subtitleEl);
+    header.appendChild(titleWrap);
     const closeBtn = document.createElement('button');
     closeBtn.className = 'close-btn';
     closeBtn.textContent = '×';
@@ -288,7 +291,12 @@ export function openExportModal(initial: ModalInput): void {
 
     // Format selector
     const fmtSection = document.createElement('div');
-    fmtSection.innerHTML = `<div class="section-label"><span>导出格式</span></div>`;
+    const fmtLabel = document.createElement('div');
+    fmtLabel.className = 'section-label';
+    const fmtLabelSpan = document.createElement('span');
+    fmtLabelSpan.textContent = '导出格式';
+    fmtLabel.appendChild(fmtLabelSpan);
+    fmtSection.appendChild(fmtLabel);
     const fmtGrid = document.createElement('div');
     fmtGrid.className = 'formats';
     const formats: Array<{ id: ExportFormat; name: string; desc: string }> = [
@@ -300,7 +308,13 @@ export function openExportModal(initial: ModalInput): void {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `fmt-btn${options.format === f.id ? ' active' : ''}`;
-      b.innerHTML = `<div class="fmt-name">${f.name}</div><div class="fmt-desc">${f.desc}</div>`;
+      const nameDiv = document.createElement('div');
+      nameDiv.className = 'fmt-name';
+      nameDiv.textContent = f.name;
+      const descDiv = document.createElement('div');
+      descDiv.className = 'fmt-desc';
+      descDiv.textContent = f.desc;
+      b.append(nameDiv, descDiv);
       b.addEventListener('click', () => {
         options = { ...options, format: f.id };
         saveExportOptions(options);
@@ -520,5 +534,5 @@ export function openExportModal(initial: ModalInput): void {
   render();
   backdrop.appendChild(dialog);
   shadow.append(style, backdrop);
-  document.body.appendChild(host);
+  (document.documentElement || document.body).appendChild(host);
 }
