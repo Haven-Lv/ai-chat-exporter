@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export function extractChangelogSection(changelog: string, version: string): string | null {
+export function extractChangelogSection(changelog, version) {
   const cleanVer = version.replace(/^v/i, '');
   const escaped = cleanVer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const headingRe = new RegExp(`^##\\s+\\[?v?${escaped}\\]?(?:\\s+.*)?$`, 'm');
@@ -16,7 +16,7 @@ export function extractChangelogSection(changelog: string, version: string): str
   return body || null;
 }
 
-export function buildReleaseNotes(changelog: string, version: string): string {
+export function buildReleaseNotes(changelog, version) {
   const cleanVer = version.replace(/^v/i, '');
   const section = extractChangelogSection(changelog, cleanVer);
   const installTip =
