@@ -1,0 +1,57 @@
+name: Build and Release Userscript
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-and-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    name: Test, Build & Publish Userscript
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build userscript
+        run: npm run build
+
+      - name: Upload userscript artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-chat-exporter-userscript
+          path: dist/ai-chat-exporter.user.js
+          retention-days: 30
+
+      - name: Publish to GitHub Release (latest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/ai-chat-exporter.user.js --clobber
+          else
+            gh release create "$TAG" dist/ai-chat-exporter.user.js \
+              --title "AI Chat Exporter ${TAG}" \
+              --notes "多平台轻量 AI 对话导出油猴脚本（支持 WorkBuddy / Gemini / DeepSeek / ChatGPT / 豆包）。点击资产中的 \`ai-chat-exporter.user.js\` 即可通过 Tampermonkey 一键安装。"
+          fi
