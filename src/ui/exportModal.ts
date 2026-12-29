@@ -5,6 +5,7 @@ import {
   sanitizeFilename,
   triggerDownload,
 } from '../core/formatters';
+import { renderPngs } from '../core/png';
 import { loadExportOptions, saveExportOptions } from '../core/storage';
 import type { ChatTurn, ExportFormat, ExportMetadata, ExportOptions, SiteConfig } from '../types';
 
@@ -22,7 +23,7 @@ export interface ModalInput {
 
 export function openExportModal(initial: ModalInput): void {
   const existing = document.getElementById('ace-modal-host');
-  if (existing) existing.remove();
+  if (existing) existing.dispatchEvent(new Event('ace-close'));
 
   const host = document.createElement('div');
   host.id = 'ace-modal-host';
@@ -114,9 +115,11 @@ export function openExportModal(initial: ModalInput): void {
     }
     .formats {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px;
     }
+    @media (max-width: 560px) { .formats { grid-template-columns: repeat(2, 1fr); } }
+    .png-preview { width:100%; display:block; margin:12px 0 24px; border:1px solid #94a3b855; }
     .fmt-btn {
       padding: 10px 8px;
       border-radius: 10px;
@@ -247,10 +250,16 @@ export function openExportModal(initial: ModalInput): void {
   const backdrop = document.createElement('div');
   backdrop.className = 'backdrop';
 
+  const controller = new AbortController();
+  const urls: string[] = [];
+  const clearPreview = () => urls.splice(0).forEach((url) => URL.revokeObjectURL(url));
   const close = () => {
+    controller.abort();
+    clearPreview();
     document.removeEventListener('keydown', onKey);
     host.remove();
   };
+  host.addEventListener('ace-close', close, { once: true });
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') close();
   };
@@ -302,7 +311,8 @@ export function openExportModal(initial: ModalInput): void {
     const formats: Array<{ id: ExportFormat; name: string; desc: string }> = [
       { id: 'markdown', name: 'Markdown', desc: '代码块、表格、公式' },
       { id: 'json', name: 'JSON', desc: '结构化数据备份' },
-      { id: 'pdf', name: 'PDF', desc: '干净排版另存为 PDF' },
+      { id: 'pdf', name: 'PDF', desc: '打印或另存 PDF' },
+      { id: 'png', name: 'PNG 长图', desc: '预览、复制或下载' },
     ];
     for (const f of formats) {
       const b = document.createElement('button');
@@ -384,7 +394,7 @@ export function openExportModal(initial: ModalInput): void {
     });
     headingLabel.append(headingCb, document.createTextNode('Markdown 中用用户提问作为每轮标题'));
     headingRow.appendChild(headingLabel);
-    optBox.appendChild(headingRow);
+    if (options.format === 'markdown') optBox.appendChild(headingRow);
 
     const speakers = document.createElement('div');
     speakers.className = 'speakers';
@@ -472,7 +482,7 @@ export function openExportModal(initial: ModalInput): void {
       turnCount: selectedTurns.length,
     });
 
-    if (options.format !== 'pdf') {
+    if (options.format === 'markdown' || options.format === 'json') {
       const copyBtn = document.createElement('button');
       copyBtn.type = 'button';
       copyBtn.className = 'btn';
@@ -498,15 +508,83 @@ export function openExportModal(initial: ModalInput): void {
     exportBtn.type = 'button';
     exportBtn.className = 'btn primary';
     exportBtn.textContent =
-      options.format === 'pdf'
-        ? '打印 / 另存 PDF'
-        : options.format === 'markdown'
-          ? '下载 .md'
-          : '下载 .json';
+      options.format === 'png'
+        ? '预览长图'
+        : options.format === 'pdf'
+          ? '打印 / 另存 PDF'
+          : options.format === 'markdown'
+            ? '下载 .md'
+            : '下载 .json';
     exportBtn.disabled = selectedTurns.length === 0;
-    exportBtn.addEventListener('click', () => {
+    exportBtn.addEventListener('click', async () => {
       const meta = buildMeta();
       const baseName = sanitizeFilename(currentTitle);
+      if (options.format === 'png') {
+        body.inert = true;
+        exportBtn.disabled = true;
+        exportBtn.textContent = '生成中…';
+        try {
+          const pages = await renderPngs(selectedTurns, meta, options, controller.signal);
+          if (!host.isConnected) return;
+          body.replaceChildren();
+          actions.replaceChildren();
+          body.scrollTop = 0;
+          const back = document.createElement('button');
+          back.className = 'btn';
+          back.textContent = '返回调整';
+          back.onclick = () => {
+            clearPreview();
+            render();
+          };
+          actions.append(back);
+          toast.textContent =
+            pages.length > 1 ? '已分为 ' + pages.length + ' 张，请逐张保存' : 'PNG · 1640 像素宽';
+          pages.forEach((page, index) => {
+            const url = URL.createObjectURL(page);
+            urls.push(url);
+            const img = document.createElement('img');
+            img.className = 'png-preview';
+            img.alt = '长图预览 ' + (index + 1);
+            img.src = url;
+            const row = document.createElement('div');
+            row.className = 'footer-right';
+            const copy = document.createElement('button');
+            copy.className = 'btn';
+            copy.textContent = '复制图片';
+            copy.onclick = async () => {
+              try {
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': page })]);
+                toast.textContent = '已复制图片';
+              } catch {
+                toast.textContent = '无法复制，请下载图片';
+              }
+            };
+            const save = document.createElement('button');
+            save.className = 'btn primary';
+            save.textContent = pages.length > 1 ? '下载第 ' + (index + 1) + ' 张' : '下载 PNG';
+            save.onclick = () => {
+              const a = document.createElement('a');
+              a.href = url;
+              a.download =
+                baseName +
+                (pages.length > 1 ? '-' + String(index + 1).padStart(3, '0') : '') +
+                '.png';
+              a.click();
+            };
+            row.append(copy, save);
+            body.append(row, img);
+          });
+        } catch {
+          if (!controller.signal.aborted) {
+            toast.textContent = '长图生成失败，请减少轮次或换用其他格式';
+            exportBtn.disabled = false;
+            exportBtn.textContent = '预览长图';
+          }
+        } finally {
+          body.inert = false;
+        }
+        return;
+      }
       if (options.format === 'markdown') {
         triggerDownload(
           `${baseName}.md`,

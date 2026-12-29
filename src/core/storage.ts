@@ -42,7 +42,7 @@ export function loadExportOptions(): ExportOptions {
   const saved = readRaw<Partial<ExportOptions>>(STORAGE_KEY_PREFS, {});
   return {
     format:
-      saved.format === 'markdown' || saved.format === 'json' || saved.format === 'pdf'
+      saved.format === 'markdown' || saved.format === 'json' || saved.format === 'pdf' || saved.format === 'png'
         ? saved.format
         : DEFAULT_EXPORT_OPTIONS.format,
     includeThinking:

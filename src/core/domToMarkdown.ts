@@ -32,7 +32,7 @@ function detectCodeLanguage(pre: Element, code: Element | null): string {
   return '';
 }
 
-function extractLatex(el: Element): { tex: string; display: boolean } | null {
+export function extractLatex(el: Element): { tex: string; display: boolean } | null {
   const dataMath = el.getAttribute('data-math') || el.getAttribute('data-latex');
   if (dataMath?.trim()) {
     const display =
@@ -225,6 +225,8 @@ export function elementToMarkdown(el: Element, noiseSelector?: string): string {
 }
 
 export interface ExtractedMessageBody {
+  readonly imageBody: Element;
+  readonly imageThinking: readonly Element[];
   readonly markdown: string;
   readonly html: string;
   readonly thinkingMarkdown: string;
@@ -238,6 +240,7 @@ export function extractMessageBody(
   site: Pick<SiteConfig, 'thinkingSelector' | 'noiseSelector'>,
 ): ExtractedMessageBody {
   const clone = el.cloneNode(true) as Element;
+  const imageThinking: Element[] = [];
   const thinkingPartsMd: string[] = [];
   const thinkingPartsHtml: string[] = [];
 
@@ -259,6 +262,7 @@ export function extractMessageBody(
         stripNoise(thoughtClone, site.noiseSelector);
         const md = cleanMarkdown(nodeToMarkdown(thoughtClone, 0));
         if (md) {
+          imageThinking.push(thoughtClone);
           thinkingPartsMd.push(md);
           thinkingPartsHtml.push(thoughtClone.innerHTML);
         }
@@ -275,6 +279,8 @@ export function extractMessageBody(
 
   return {
     markdown,
+    imageBody: clone,
+    imageThinking,
     html: clone.innerHTML,
     thinkingMarkdown: thinkingPartsMd.join('\n\n'),
     thinkingHtml: thinkingPartsHtml.join('<hr />'),

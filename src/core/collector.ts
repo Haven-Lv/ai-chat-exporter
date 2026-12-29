@@ -78,6 +78,8 @@ function readMountedWindow(
     messages.push({
       id,
       role: item.role,
+      imageBody: extracted.imageBody,
+      imageThinking: extracted.imageThinking,
       markdown: extracted.markdown,
       preview: extracted.preview || extracted.thinkingMarkdown.slice(0, 120),
       thinkingMarkdown: extracted.thinkingMarkdown,

@@ -14,8 +14,8 @@ const banner = `// ==UserScript==
 // @name:zh-CN   AI 对话导出助手（WorkBuddy / Gemini / DeepSeek / ChatGPT / 豆包）
 // @namespace    https://github.com/Haven-Lv/ai-chat-exporter
 // @version      ${version}
-// @description  Lightweight, zero-overhead conversation exporter supporting Markdown (with optional thinking blocks), JSON, and PDF.
-// @description:zh-CN 轻量无卡顿的多平台 AI 对话导出工具，支持勾选轮次、可选思考过程，导出 Markdown / JSON / PDF。
+// @description  Lightweight, zero-overhead conversation exporter supporting Markdown (with optional thinking blocks), JSON, PDF, and PNG.
+// @description:zh-CN 轻量无卡顿的多平台 AI 对话导出工具，支持勾选轮次、可选思考过程，导出 Markdown / JSON / PDF / PNG 长图。
 // @author       Haven-Lv
 // @license      MIT
 // @match        https://www.workbuddy.cn/*

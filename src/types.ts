@@ -1,4 +1,4 @@
-export type ExportFormat = 'markdown' | 'json' | 'pdf';
+export type ExportFormat = 'markdown' | 'json' | 'pdf' | 'png';
 
 export interface SiteConfig {
   /** Unique lowercase site identifier. */
@@ -42,6 +42,9 @@ export interface CollectedMessage {
   readonly preview: string;
   /** Extracted thinking / process Markdown, if present in the DOM. */
   readonly thinkingMarkdown: string;
+  /** Detached snapshots for safe, structured PNG rendering without HTML injection. */
+  readonly imageBody?: Element;
+  readonly imageThinking?: readonly Element[];
   /** Clean HTML for PDF rendering (excluding thinking blocks). */
   readonly html: string;
   /** Thinking / process HTML for PDF rendering. */
